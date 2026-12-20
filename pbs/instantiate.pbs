@@ -1,0 +1,29 @@
+#!/bin/bash
+# Add/update packages and precompile (copyq: needs internet).
+#PBS -P fy29
+#PBS -q copyq
+#PBS -l walltime=02:00:00
+#PBS -l ncpus=1
+#PBS -l mem=16GB
+#PBS -l storage=gdata/v45+gdata/v46+scratch/v46
+#PBS -l wd
+#PBS -j oe
+#PBS -o /scratch/v46/nc3020/ssd-sphere/logs/
+
+set -euo pipefail
+export PATH=/g/data/v45/nc3020/.julia/juliaup/bin:$PATH
+export JULIA_DEPOT_PATH=/g/data/v45/nc3020/.julia
+export JULIAUP_DEPOT_PATH=/g/data/v45/nc3020/.julia
+export JULIA_PKG_GC_AUTO=false
+
+julia +1.13 --project=. -e '
+using Pkg
+Pkg.Registry.update()
+Pkg.add("Oceananigans")
+v = Pkg.dependencies()[Base.UUID("9e8cae18-63c1-5223-a75c-80ca9d6e9a09")].version
+println("Resolved Oceananigans v", v)
+Pkg.compat("Oceananigans", string(v.major, ".", v.minor))
+Pkg.instantiate()
+Pkg.precompile()
+Pkg.status()
+'
